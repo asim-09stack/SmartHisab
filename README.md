@@ -27,4 +27,3 @@ npx expo start
 - Settings (profile, language, PIN / Face ID, CSV export)
 
 All money is stored as integer **paisa**. Customer balances are derived from the ledger.
-# SmartHisab
