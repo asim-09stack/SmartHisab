@@ -13,7 +13,11 @@
       "bundleIdentifier": "com.smarthisab.app",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Unlock Smart Hisab with Face ID",
-        "LSApplicationQueriesSchemes": ["whatsapp", "tel", "sms"]
+        "LSApplicationQueriesSchemes": [
+          "whatsapp",
+          "tel",
+          "sms"
+        ]
       }
     },
     "android": {
@@ -48,6 +52,16 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "691e764a-1bd8-40db-8bf6-5df575b3b822"
+      }
     }
   }
 }
