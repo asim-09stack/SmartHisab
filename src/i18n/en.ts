@@ -31,6 +31,10 @@ export const en = {
     copy: 'Copy',
     share: 'Share',
     copied: 'Copied to clipboard',
+    retry: 'Try again',
+    saveFailed: 'Could not save. Please try again.',
+    deleteFailed: 'Could not delete. Please try again.',
+    actionFailed: 'Something went wrong. Please try again.',
   },
   onboarding: {
     welcomeTitle: 'Welcome to Smart Hisab',
@@ -165,7 +169,10 @@ export const en = {
     saved: 'Customer saved',
     deleted: 'Customer deleted',
     deleteConfirmTitle: 'Delete customer?',
-    deleteConfirmMsg: 'This removes the customer and all their transactions.',
+    deleteConfirmMsg:
+      'This deletes the customer and their {ledger} udhar ledger entries. This cannot be undone.',
+    deleteConfirmKept:
+      '{kept} income/expense records will be kept — they stay in your books without the customer name.',
     nameError: 'Enter a customer name',
   },
   ledger: {
@@ -242,6 +249,36 @@ export const en = {
     noDataExport: 'No data to export',
     enablePinFirst: 'Set a PIN to enable biometric unlock',
     minutes: '{count} min',
+    backup: 'Backup & Restore',
+    createBackup: 'Create backup',
+    createBackupHint: 'Save an encrypted copy of all your data',
+    restoreBackup: 'Restore from backup',
+    restoreBackupHint: 'Replace all data with a backup file',
+    backupPasswordTitle: 'Protect your backup',
+    backupPasswordHint:
+      'Choose a password. You will need it to restore — it cannot be recovered.',
+    restorePasswordTitle: 'Enter backup password',
+    restorePasswordHint: 'The password you set when the backup was created.',
+    backupPassword: 'Password',
+    backupPasswordShort: 'Use at least 6 characters',
+    backupPasswordConfirm: 'Confirm password',
+    backupPasswordMismatch: 'Passwords do not match',
+    backupCreated: 'Backup ready to share',
+    backupFailed: 'Could not create the backup',
+    restoreConfirmTitle: 'Replace all data?',
+    restoreConfirmMsg:
+      'This erases everything currently in Smart Hisab and replaces it with the backup. This cannot be undone.',
+    restoreDone: 'Restored {txns} transactions and {customers} customers',
+    restoreFailed: 'Could not restore this file',
+    restoreBadPassword: 'Wrong password, or the file is damaged',
+    restoreBadFile: 'This is not a Smart Hisab backup file',
+    restoreNewerFile: 'This backup was made by a newer version of the app',
+    restoring: 'Restoring…',
+  },
+  startup: {
+    failedTitle: 'Could not open your data',
+    failedBody:
+      'Smart Hisab could not read its database. Your records are still on this device. Try again, and if it keeps failing you can restore from a backup.',
   },
   lock: {
     title: 'Enter PIN',

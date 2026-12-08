@@ -6,7 +6,9 @@ import { PinPad } from './PinPad';
 import { colors, spacing } from '@/theme';
 import { setPin } from '@/services/security';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useToast } from '@/store/useToast';
 import { haptics } from '@/utils/haptics';
+import { logError } from '@/utils/errors';
 
 interface Props {
   visible: boolean;
@@ -16,6 +18,7 @@ interface Props {
 
 export function PinSetupModal({ visible, onComplete, onCancel }: Props) {
   const { t } = useTranslation();
+  const showToast = useToast((s) => s.show);
   const [step, setStep] = useState<'enter' | 'confirm'>('enter');
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
@@ -45,11 +48,18 @@ export function PinSetupModal({ visible, onComplete, onCancel }: Props) {
       return;
     }
     (async () => {
-      await setPin(first);
-      haptics.success();
-      onComplete();
+      try {
+        await setPin(first);
+        haptics.success();
+        onComplete();
+      } catch (err) {
+        logError('pin:set', err);
+        haptics.error();
+        showToast(t.common.saveFailed, 'error');
+        onCancel();
+      }
     })();
-  }, [second, first, step, onComplete]);
+  }, [second, first, step, onComplete, onCancel, showToast, t]);
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen">

@@ -31,10 +31,11 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/store/useToast';
 import { haptics } from '@/utils/haptics';
+import { logError } from '@/utils/errors';
 
 export default function CustomerDetail() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, format } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const bumpData = useAppStore((s) => s.bumpData);
   const showToast = useToast((s) => s.show);
@@ -57,18 +58,40 @@ export default function CustomerDetail() {
   const c = customer.data;
   const entries = [...(ledger.data ?? [])].reverse();
 
-  const confirmDelete = () => {
-    Alert.alert(t.customers.deleteConfirmTitle, t.customers.deleteConfirmMsg, [
+  const confirmDelete = async () => {
+    let message = format(t.customers.deleteConfirmMsg, { ledger: 0 });
+    try {
+      const preview = await customersRepo.previewDeleteCustomer(id);
+      message = format(t.customers.deleteConfirmMsg, {
+        ledger: preview.ledgerEntries,
+      });
+      if (preview.keptTransactions > 0) {
+        message += `\n\n${format(t.customers.deleteConfirmKept, {
+          kept: preview.keptTransactions,
+        })}`;
+      }
+    } catch (err) {
+      // Fall back to the generic wording rather than blocking the delete.
+      logError('customer:deletePreview', err);
+    }
+
+    Alert.alert(t.customers.deleteConfirmTitle, message, [
       { text: t.common.cancel, style: 'cancel' },
       {
         text: t.common.delete,
         style: 'destructive',
         onPress: async () => {
-          await customersRepo.deleteCustomer(id);
-          bumpData();
-          haptics.success();
-          showToast(t.customers.deleted);
-          router.back();
+          try {
+            await customersRepo.deleteCustomer(id);
+            bumpData();
+            haptics.success();
+            showToast(t.customers.deleted);
+            router.back();
+          } catch (err) {
+            logError('customer:delete', err);
+            haptics.error();
+            showToast(t.common.deleteFailed, 'error');
+          }
         },
       },
     ]);
@@ -78,6 +101,11 @@ export default function CustomerDetail() {
     return (
       <Screen padded={false} edges={['top']}>
         <ScreenHeader title="" />
+        <View style={styles.centered}>
+          <Text variant="bodyRegular" color={colors.textSecondary}>
+            {customer.loading ? '' : t.common.noResults}
+          </Text>
+        </View>
       </Screen>
     );
   }
@@ -339,5 +367,10 @@ const styles = StyleSheet.create({
   ledgerAmounts: {
     alignItems: 'flex-end',
     gap: 2,
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

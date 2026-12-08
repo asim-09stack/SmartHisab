@@ -20,6 +20,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/store/useToast';
 import { haptics } from '@/utils/haptics';
+import { logError } from '@/utils/errors';
 
 const TONE: Record<TransactionType, 'positive' | 'negative' | 'warning' | 'primary'> = {
   income: 'positive',
@@ -45,11 +46,17 @@ export default function TransactionDetail() {
         text: t.common.delete,
         style: 'destructive',
         onPress: async () => {
-          await transactionsRepo.deleteTransaction(id);
-          bumpData();
-          haptics.success();
-          showToast(t.transaction.deleted);
-          router.back();
+          try {
+            await transactionsRepo.deleteTransaction(id);
+            bumpData();
+            haptics.success();
+            showToast(t.transaction.deleted);
+            router.back();
+          } catch (err) {
+            logError('transaction:delete', err);
+            haptics.error();
+            showToast(t.common.deleteFailed, 'error');
+          }
         },
       },
     ]);

@@ -30,6 +30,10 @@ export const ne: Translations = {
     copy: 'कपी गर्नुहोस्',
     share: 'सेयर गर्नुहोस्',
     copied: 'क्लिपबोर्डमा कपी भयो',
+    retry: 'फेरि प्रयास गर्नुहोस्',
+    saveFailed: 'सेभ गर्न सकिएन। फेरि प्रयास गर्नुहोस्।',
+    deleteFailed: 'मेटाउन सकिएन। फेरि प्रयास गर्नुहोस्।',
+    actionFailed: 'केही गडबड भयो। फेरि प्रयास गर्नुहोस्।',
   },
   onboarding: {
     welcomeTitle: 'स्मार्ट हिसाबमा स्वागत छ',
@@ -164,7 +168,10 @@ export const ne: Translations = {
     saved: 'ग्राहक सेभ भयो',
     deleted: 'ग्राहक मेटियो',
     deleteConfirmTitle: 'ग्राहक मेटाउने?',
-    deleteConfirmMsg: 'यसले ग्राहक र उनका सबै कारोबार हटाउँछ।',
+    deleteConfirmMsg:
+      'यसले ग्राहक र उनका {ledger} उधारो प्रविष्टि मेटाउँछ। यो फिर्ता गर्न सकिँदैन।',
+    deleteConfirmKept:
+      '{kept} आम्दानी/खर्च रेकर्ड रहिरहनेछ — ग्राहकको नाम बिना हिसाबमा बाँकी रहन्छ।',
     nameError: 'ग्राहकको नाम हाल्नुहोस्',
   },
   ledger: {
@@ -241,6 +248,36 @@ export const ne: Translations = {
     noDataExport: 'निर्यात गर्न डेटा छैन',
     enablePinFirst: 'बायोमेट्रिक अनलकको लागि पहिले PIN राख्नुहोस्',
     minutes: '{count} मिनेट',
+    backup: 'ब्याकअप र पुनर्स्थापना',
+    createBackup: 'ब्याकअप बनाउनुहोस्',
+    createBackupHint: 'सबै डेटाको गुप्तीकृत प्रतिलिपि सुरक्षित गर्नुहोस्',
+    restoreBackup: 'ब्याकअपबाट पुनर्स्थापना',
+    restoreBackupHint: 'सबै डेटा ब्याकअप फाइलले बदल्नुहोस्',
+    backupPasswordTitle: 'ब्याकअप सुरक्षित गर्नुहोस्',
+    backupPasswordHint:
+      'पासवर्ड राख्नुहोस्। पुनर्स्थापना गर्न यही चाहिन्छ — यो फेरि पाउन सकिँदैन।',
+    restorePasswordTitle: 'ब्याकअप पासवर्ड हाल्नुहोस्',
+    restorePasswordHint: 'ब्याकअप बनाउँदा राखेको पासवर्ड।',
+    backupPassword: 'पासवर्ड',
+    backupPasswordShort: 'कम्तीमा ६ अक्षर राख्नुहोस्',
+    backupPasswordConfirm: 'पासवर्ड पुष्टि गर्नुहोस्',
+    backupPasswordMismatch: 'पासवर्ड मिलेन',
+    backupCreated: 'ब्याकअप सेयर गर्न तयार',
+    backupFailed: 'ब्याकअप बनाउन सकिएन',
+    restoreConfirmTitle: 'सबै डेटा बदल्ने?',
+    restoreConfirmMsg:
+      'यसले स्मार्ट हिसाबमा अहिले भएको सबै मेटाएर ब्याकअपको डेटा राख्छ। यो फिर्ता गर्न सकिँदैन।',
+    restoreDone: '{txns} कारोबार र {customers} ग्राहक पुनर्स्थापना भयो',
+    restoreFailed: 'यो फाइल पुनर्स्थापना गर्न सकिएन',
+    restoreBadPassword: 'पासवर्ड मिलेन, वा फाइल बिग्रिएको छ',
+    restoreBadFile: 'यो स्मार्ट हिसाबको ब्याकअप फाइल होइन',
+    restoreNewerFile: 'यो ब्याकअप एपको नयाँ संस्करणले बनाएको हो',
+    restoring: 'पुनर्स्थापना हुँदै…',
+  },
+  startup: {
+    failedTitle: 'तपाईंको डेटा खोल्न सकिएन',
+    failedBody:
+      'स्मार्ट हिसाबले डेटाबेस पढ्न सकेन। तपाईंको रेकर्ड यही यन्त्रमा सुरक्षित छ। फेरि प्रयास गर्नुहोस्, नभएमा ब्याकअपबाट पुनर्स्थापना गर्न सक्नुहुन्छ।',
   },
   lock: {
     title: 'PIN हाल्नुहोस्',

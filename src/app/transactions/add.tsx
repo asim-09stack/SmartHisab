@@ -23,6 +23,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/store/useToast';
 import { haptics } from '@/utils/haptics';
+import { logError } from '@/utils/errors';
 
 type FormType = Extract<TransactionType, 'income' | 'expense' | 'credit'>;
 
@@ -151,6 +152,10 @@ export default function AddTransaction() {
       bumpData();
       haptics.success();
       router.back();
+    } catch (err) {
+      logError('transaction:save', err);
+      haptics.error();
+      showToast(t.common.saveFailed, 'error');
     } finally {
       setSubmitting(false);
     }

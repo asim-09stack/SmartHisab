@@ -59,10 +59,53 @@ export async function updateCustomer(
   );
 }
 
+export interface DeleteCustomerPreview {
+  /** Udhar ledger rows that will be deleted along with the customer. */
+  ledgerEntries: number;
+  /** Income/expense rows that will be kept, with the customer link removed. */
+  keptTransactions: number;
+}
+
+/**
+ * What `deleteCustomer` is about to do, so the confirmation dialog can state it
+ * in real numbers instead of a vague warning.
+ */
+export async function previewDeleteCustomer(
+  id: string,
+): Promise<DeleteCustomerPreview> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ ledger: number; kept: number }>(
+    `SELECT
+       COALESCE(SUM(CASE WHEN type IN ('credit', 'payment') THEN 1 ELSE 0 END), 0) AS ledger,
+       COALESCE(SUM(CASE WHEN type IN ('income', 'expense') THEN 1 ELSE 0 END), 0) AS kept
+     FROM txn WHERE customer_id = ?`,
+    [id],
+  );
+  return {
+    ledgerEntries: row?.ledger ?? 0,
+    keptTransactions: row?.kept ?? 0,
+  };
+}
+
+/**
+ * Deletes a customer and their udhar ledger, but preserves income and expense
+ * rows — those are money that actually moved through the business, so erasing
+ * them would silently change the books. They keep their amount, date and
+ * category and simply lose the customer link.
+ */
 export async function deleteCustomer(id: string): Promise<void> {
   const db = await getDatabase();
-  // Related txns are removed via ON DELETE CASCADE.
-  await db.runAsync('DELETE FROM customer WHERE id = ?', [id]);
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      "DELETE FROM txn WHERE customer_id = ? AND type IN ('credit', 'payment')",
+      [id],
+    );
+    await db.runAsync(
+      'UPDATE txn SET customer_id = NULL, updated_at = ? WHERE customer_id = ?',
+      [Date.now(), id],
+    );
+    await db.runAsync('DELETE FROM customer WHERE id = ?', [id]);
+  });
 }
 
 export async function getCustomerById(id: string): Promise<Customer | null> {

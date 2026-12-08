@@ -19,7 +19,9 @@ import { colors, radius, spacing } from '@/theme';
 import type { BusinessType } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useToast } from '@/store/useToast';
 import { haptics } from '@/utils/haptics';
+import { logError } from '@/utils/errors';
 
 const BUSINESS_TYPES: BusinessType[] = [
   'kirana',
@@ -38,6 +40,7 @@ export default function Onboarding() {
   const saveBusiness = useAppStore((s) => s.saveBusiness);
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
   const currentLang = useAppStore((s) => s.settings.language);
+  const showToast = useToast((s) => s.show);
 
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
@@ -48,6 +51,14 @@ export default function Onboarding() {
     value,
     label: t.businessType[value],
   }));
+
+  const chooseLanguage = (lang: 'en' | 'ne'): void => {
+    setLanguage(lang).catch((err: unknown) => {
+      logError('onboarding:setLanguage', err);
+      haptics.error();
+      showToast(t.common.actionFailed, 'error');
+    });
+  };
 
   const finish = async () => {
     setSubmitting(true);
@@ -61,6 +72,10 @@ export default function Onboarding() {
       await completeOnboarding();
       haptics.success();
       router.replace('/(tabs)');
+    } catch (err) {
+      logError('onboarding:finish', err);
+      haptics.error();
+      showToast(t.common.saveFailed, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -145,12 +160,12 @@ export default function Onboarding() {
           <LanguageCard
             label="English"
             selected={currentLang === 'en'}
-            onPress={() => setLanguage('en')}
+            onPress={() => chooseLanguage('en')}
           />
           <LanguageCard
             label="नेपाली"
             selected={currentLang === 'ne'}
-            onPress={() => setLanguage('ne')}
+            onPress={() => chooseLanguage('ne')}
           />
           <Button label={t.common.next} onPress={() => setStep(3)} />
         </View>

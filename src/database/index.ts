@@ -39,15 +39,70 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
   );
   const current = versionRow?.user_version ?? 0;
 
-  if (current < 1) {
+  if (current === 0) {
+    // Fresh install. CREATE_TABLES_SQL is always the latest shape, so no
+    // incremental migration needs to run on top of it.
     await db.execAsync(CREATE_TABLES_SQL);
     await seedDefaults(db);
+  } else {
+    if (current < 2) await migrateToV2(db);
+    // Future migrations go here, each guarded by `if (current < N)`.
   }
-
-  // Future migrations go here, each guarded by `if (current < N)`.
 
   if (current !== LATEST_DB_VERSION) {
     await db.execAsync(`PRAGMA user_version = ${LATEST_DB_VERSION};`);
+  }
+}
+
+/**
+ * v1 -> v2: change `txn.customer_id` from ON DELETE CASCADE to ON DELETE SET
+ * NULL so that deleting a customer no longer destroys their income/expense
+ * rows. SQLite cannot alter a foreign key in place, so the table is rebuilt.
+ *
+ * `PRAGMA foreign_keys` is a no-op inside a transaction, so it is toggled
+ * outside of one — required, because DROP TABLE on the old `txn` would
+ * otherwise trip the very constraint being replaced.
+ */
+async function migrateToV2(db: SQLite.SQLiteDatabase): Promise<void> {
+  await db.execAsync('PRAGMA foreign_keys = OFF;');
+  try {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE txn_v2 (
+          id TEXT PRIMARY KEY NOT NULL,
+          type TEXT NOT NULL,
+          amount INTEGER NOT NULL,
+          category_id TEXT,
+          customer_id TEXT,
+          description TEXT NOT NULL DEFAULT '',
+          payment_method TEXT NOT NULL DEFAULT 'cash',
+          notes TEXT,
+          transaction_date INTEGER NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          FOREIGN KEY (category_id) REFERENCES category(id) ON DELETE SET NULL,
+          FOREIGN KEY (customer_id) REFERENCES customer(id) ON DELETE SET NULL
+        );
+
+        INSERT INTO txn_v2 (
+          id, type, amount, category_id, customer_id, description,
+          payment_method, notes, transaction_date, created_at, updated_at
+        )
+        SELECT
+          id, type, amount, category_id, customer_id, description,
+          payment_method, notes, transaction_date, created_at, updated_at
+        FROM txn;
+
+        DROP TABLE txn;
+        ALTER TABLE txn_v2 RENAME TO txn;
+
+        CREATE INDEX IF NOT EXISTS idx_txn_date ON txn(transaction_date);
+        CREATE INDEX IF NOT EXISTS idx_txn_customer ON txn(customer_id);
+        CREATE INDEX IF NOT EXISTS idx_txn_type ON txn(type);
+      `);
+    });
+  } finally {
+    await db.execAsync('PRAGMA foreign_keys = ON;');
   }
 }
 
@@ -74,9 +129,9 @@ async function seedDefaults(db: SQLite.SQLiteDatabase): Promise<void> {
 export async function resetAllData(): Promise<void> {
   const db = await getDatabase();
   await db.withTransactionAsync(async () => {
-    await db.execAsync('DELETE FROM txn;');
-    await db.execAsync('DELETE FROM customer;');
-    await db.execAsync('DELETE FROM category WHERE is_default = 0;');
-    await db.execAsync('DELETE FROM business;');
+    await db.runAsync('DELETE FROM txn');
+    await db.runAsync('DELETE FROM customer');
+    await db.runAsync('DELETE FROM category WHERE is_default = 0');
+    await db.runAsync('DELETE FROM business');
   });
 }

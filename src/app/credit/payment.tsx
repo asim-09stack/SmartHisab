@@ -5,6 +5,7 @@ import {
   AmountInput,
   Button,
   Card,
+  DateField,
   Divider,
   Screen,
   ScreenHeader,
@@ -23,6 +24,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/store/useToast';
 import { haptics } from '@/utils/haptics';
+import { logError } from '@/utils/errors';
 
 export default function ReceivePayment() {
   const router = useRouter();
@@ -38,6 +40,7 @@ export default function ReceivePayment() {
   const [amount, setAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [notes, setNotes] = useState('');
+  const [date, setDate] = useState(() => Date.now());
   const [originalAmount, setOriginalAmount] = useState(0);
   const [seeded, setSeeded] = useState(!editingId);
   const [submitting, setSubmitting] = useState(false);
@@ -60,6 +63,7 @@ export default function ReceivePayment() {
     setAmount(String(paisaToRupees(tx.amount)));
     setPaymentMethod(tx.paymentMethod);
     setNotes(tx.notes ?? '');
+    setDate(tx.transactionDate);
     setOriginalAmount(tx.amount);
     setSeeded(true);
   }, [existing.data, seeded]);
@@ -108,7 +112,7 @@ export default function ReceivePayment() {
         description: '',
         paymentMethod,
         notes: notes.trim() || null,
-        transactionDate: Date.now(),
+        transactionDate: date,
       };
       if (editingId) {
         await transactionsRepo.updateTransaction(editingId, payload);
@@ -120,6 +124,10 @@ export default function ReceivePayment() {
       bumpData();
       haptics.success();
       router.back();
+    } catch (err) {
+      logError('payment:save', err);
+      haptics.error();
+      showToast(t.common.saveFailed, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -188,6 +196,8 @@ export default function ReceivePayment() {
           options={paymentOptions}
           onChange={setPaymentMethod}
         />
+
+        <DateField label={t.transaction.date} value={date} onChange={setDate} />
 
         <TextField
           label={t.transaction.notes}

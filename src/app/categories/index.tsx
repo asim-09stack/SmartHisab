@@ -20,7 +20,9 @@ import { categoriesRepo } from '@/database/repositories';
 import { useQuery } from '@/hooks/useQuery';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useAppStore } from '@/store/useAppStore';
+import { useToast } from '@/store/useToast';
 import { haptics } from '@/utils/haptics';
+import { logError } from '@/utils/errors';
 
 const COLOR_CHOICES = [
   '#087F5B',
@@ -38,6 +40,7 @@ const COLOR_CHOICES = [
 export default function Categories() {
   const { t } = useTranslation();
   const bumpData = useAppStore((s) => s.bumpData);
+  const showToast = useToast((s) => s.show);
 
   const DEFAULT_ICON = CUSTOM_ICON_CHOICES[0] ?? 'tag';
   const DEFAULT_COLOR = COLOR_CHOICES[0] ?? '#087F5B';
@@ -63,15 +66,21 @@ export default function Categories() {
       setError(t.common.required);
       return;
     }
-    if (await categoriesRepo.categoryExists(name, type)) {
-      setError(t.expenses.categoryExists);
-      return;
+    try {
+      if (await categoriesRepo.categoryExists(name, type)) {
+        setError(t.expenses.categoryExists);
+        return;
+      }
+      await categoriesRepo.createCategory({ name: name.trim(), type, icon, color });
+      bumpData();
+      haptics.success();
+      setModalOpen(false);
+      resetForm();
+    } catch (err) {
+      logError('category:create', err);
+      haptics.error();
+      showToast(t.common.saveFailed, 'error');
     }
-    await categoriesRepo.createCategory({ name: name.trim(), type, icon, color });
-    bumpData();
-    haptics.success();
-    setModalOpen(false);
-    resetForm();
   };
 
   const confirmDelete = (id: string, isDefault: boolean) => {
@@ -82,9 +91,15 @@ export default function Categories() {
         text: t.common.delete,
         style: 'destructive',
         onPress: async () => {
-          await categoriesRepo.deleteCategory(id);
-          bumpData();
-          haptics.success();
+          try {
+            await categoriesRepo.deleteCategory(id);
+            bumpData();
+            haptics.success();
+          } catch (err) {
+            logError('category:delete', err);
+            haptics.error();
+            showToast(t.common.deleteFailed, 'error');
+          }
         },
       },
     ]);

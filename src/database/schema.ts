@@ -8,9 +8,13 @@
  *   truth.
  * - The table is named `txn` rather than `transaction` because `transaction`
  *   is a reserved SQL keyword.
+ * - `txn.customer_id` is ON DELETE SET NULL, not CASCADE. Income and expense
+ *   rows are real business records that happen to name a customer; deleting the
+ *   customer must not erase the money. The udhar ledger (credit/payment) *does*
+ *   belong to the customer and is removed explicitly in `deleteCustomer`.
  */
 
-export const LATEST_DB_VERSION = 1;
+export const LATEST_DB_VERSION = 2;
 
 export const CREATE_TABLES_SQL = `
 PRAGMA journal_mode = WAL;
@@ -59,7 +63,7 @@ CREATE TABLE IF NOT EXISTS txn (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   FOREIGN KEY (category_id) REFERENCES category(id) ON DELETE SET NULL,
-  FOREIGN KEY (customer_id) REFERENCES customer(id) ON DELETE CASCADE
+  FOREIGN KEY (customer_id) REFERENCES customer(id) ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_txn_date ON txn(transaction_date);

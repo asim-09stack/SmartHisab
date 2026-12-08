@@ -20,6 +20,7 @@ interface Props {
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   maxLength?: number;
   optional?: boolean;
+  secureTextEntry?: boolean;
 }
 
 export function TextField({
@@ -34,6 +35,7 @@ export function TextField({
   autoCapitalize = 'sentences',
   maxLength,
   optional,
+  secureTextEntry,
 }: Props) {
   const [focused, setFocused] = useState(false);
 
@@ -61,6 +63,7 @@ export function TextField({
         autoFocus={autoFocus}
         autoCapitalize={autoCapitalize}
         maxLength={maxLength}
+        secureTextEntry={secureTextEntry}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={[

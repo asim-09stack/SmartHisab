@@ -9,6 +9,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useAppStore } from '@/store/useAppStore';
 import { useToast } from '@/store/useToast';
 import { haptics } from '@/utils/haptics';
+import { logError } from '@/utils/errors';
 
 export default function AddCustomer() {
   const router = useRouter();
@@ -64,6 +65,10 @@ export default function AddCustomer() {
       haptics.success();
       showToast(t.customers.saved);
       router.back();
+    } catch (err) {
+      logError('customer:save', err);
+      haptics.error();
+      showToast(t.common.saveFailed, 'error');
     } finally {
       setSubmitting(false);
     }

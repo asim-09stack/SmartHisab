@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { Toast } from '@/components/ui';
 import { AppLock } from '@/components/security/AppLock';
+import { StartupErrorScreen } from '@/components/StartupErrorScreen';
 import { colors } from '@/theme';
 import { useAppStore } from '@/store/useAppStore';
 import { useLockStore } from '@/store/useLockStore';
@@ -16,13 +17,19 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function RootLayout() {
   const hydrate = useAppStore((s) => s.hydrate);
   const hydrated = useAppStore((s) => s.hydrated);
+  const hydrationError = useAppStore((s) => s.hydrationError);
   const appState = useRef(AppState.currentState);
 
   useEffect(() => {
-    hydrate().then(() => {
-      const { settings } = useAppStore.getState();
-      if (settings.pinEnabled) useLockStore.getState().lock();
-    }).finally(() => SplashScreen.hideAsync().catch(() => {}));
+    // `hydrate` captures its own failures, but keep a catch here so a bug in it
+    // can never become an unhandled rejection that hides the splash forever.
+    hydrate()
+      .then(() => {
+        const { settings } = useAppStore.getState();
+        if (settings.pinEnabled) useLockStore.getState().lock();
+      })
+      .catch(() => {})
+      .finally(() => SplashScreen.hideAsync().catch(() => {}));
   }, [hydrate]);
 
   // Re-lock when returning from background according to the lock timeout.
@@ -47,7 +54,20 @@ export default function RootLayout() {
     return () => sub.remove();
   }, []);
 
-  if (!hydrated) return null;
+  if (!hydrated) {
+    if (!hydrationError) return null;
+    return (
+      <GestureHandlerRootView style={styles.root}>
+        <SafeAreaProvider>
+          <StatusBar style="dark" />
+          <StartupErrorScreen
+            message={hydrationError.message}
+            onRetry={hydrate}
+          />
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    );
+  }
 
   return (
     <GestureHandlerRootView style={styles.root}>
